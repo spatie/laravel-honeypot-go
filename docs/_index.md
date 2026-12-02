@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "Prevent spam submitted through forms in Laravel Go"
+githubUrl: https://github.com/spatie/laravel-honeypot-go
 branch: main
 ---

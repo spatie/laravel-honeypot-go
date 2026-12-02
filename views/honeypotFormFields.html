@@ -1,0 +1,4 @@
+{{if .Enabled}}<div id="{{.NameFieldName}}_wrap" hidden aria-hidden="true">
+    <input id="{{.NameFieldName}}" name="{{.NameFieldName}}" type="text" value="" autocomplete="off" tabindex="-1">
+    <input name="{{.ValidFromFieldName}}" type="text" value="{{.EncryptedValidFrom}}" autocomplete="off" tabindex="-1">
+</div>{{end}}
