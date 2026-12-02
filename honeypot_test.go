@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/crypt"
 	"go.laravel.com/eventtest"
+	"go.laravel.com/inertia"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
@@ -32,6 +33,13 @@ func app(t testing.TB, pkg *honeypot.Package, with ...laraveltest.Option) *larav
 		Views:    fstest.MapFS{"form.html": {Data: []byte(`<form method="POST">{{honeypot}}<input name="email"></form>`)}},
 		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
 			route.Get("/form", func(*web.Request) *web.Response { return web.View("form", nil) })
+			route.Get("/inertia", func(r *web.Request) *web.Response {
+				f, err := honeypot.From(r).Fields(r)
+				if err != nil {
+					return web.Fail(err)
+				}
+				return inertia.Render("Contact", inertia.Props{"honeypot": f})
+			}).Middleware(inertia.Middleware{})
 			route.Any("/submit", func(r *web.Request) *web.Response {
 				return web.Text("accepted")
 			}).Middleware(honeypot.ProtectAgainstSpam{})
@@ -119,6 +127,7 @@ func TestConfigurationAndIsolatedRegistration(t *testing.T) {
 		t.Fatal("registration leaked configuration between applications")
 	}
 	blank(t, first.Post("/submit", nil))
+	blank(t, first.Post("/submit?first=&valid_from=ignored", nil))
 	first.Post("/submit", url.Values{"first": {""}}).AssertOK().AssertSee("accepted")
 	blank(t, first.PostJSON("/submit", map[string]any{"": ""}))
 	second.Post("/submit", nil).AssertOK().AssertSee("accepted")
@@ -256,6 +265,30 @@ func TestTemplateAndViewOverride(t *testing.T) {
 	custom.Get("/form").AssertOK().AssertSee(`data-custom="yes"`)
 	disabled := app(t, honeypot.New(func(c *honeypot.Config) { c.Enabled = false }))
 	disabled.Get("/form").AssertOK().AssertDontSee("my_name").AssertDontSee("valid_from")
+}
+
+func TestInertiaFieldsRoundTrip(t *testing.T) {
+	client := app(t, honeypot.New(func(c *honeypot.Config) {
+		c.RandomizeNameFieldName = false
+		c.NameFieldName = "trap"
+		c.ValidFromFieldName = "earliest"
+		c.FieldsRequired = true
+	})).Freeze()
+	response := client.WithHeader("X-Inertia", "true").Get("/inertia").AssertOK().
+		AssertInertia("Contact").AssertProp("honeypot.enabled", true).
+		AssertProp("honeypot.nameFieldName", "trap").
+		AssertProp("honeypot.unrandomizedNameFieldName", "trap").
+		AssertProp("honeypot.validFromFieldName", "earliest")
+	page := response.JSON[struct {
+		Props struct {
+			Honeypot honeypot.Fields `json:"honeypot"`
+		} `json:"props"`
+	}]()
+	if page.Props.Honeypot.EncryptedValidFrom == "" {
+		t.Fatal("Inertia did not serialize the token")
+	}
+	client.Travel(time.Second)
+	client.Post("/submit", form(page.Props.Honeypot)).AssertOK().AssertSee("accepted")
 }
 
 func TestInvalidConfigurationStopsStartup(t *testing.T) {
