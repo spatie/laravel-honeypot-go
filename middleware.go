@@ -21,6 +21,9 @@ type SpamDetectedEvent struct {
 	Reason  error
 }
 
+// AtDispatch keeps listeners before the responder, even inside a transaction.
+func (SpamDetectedEvent) AtDispatch() bool { return true }
+
 // ProtectAgainstSpam checks POST submissions using the installed service.
 // Keep normal CSRF, session and request-limit middleware in place.
 type ProtectAgainstSpam struct{}

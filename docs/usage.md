@@ -156,7 +156,7 @@ Listeners: []laravel.Listener{
 },
 ```
 
-The event runs before the responder. Listener errors propagate as application errors. The request is valid only during its HTTP lifecycle. Do not retain it, serialize it into a job or expose it in JSON.
+The event opts into Laravel's `AtDispatch` behavior, so listeners run before the responder even inside a database transaction. They do not wait for commit and are not discarded on rollback. Listener errors propagate as application errors. The request is valid only during its HTTP lifecycle. Do not retain it, serialize it into a job or expose it in JSON.
 
 ## Request handling and differences from PHP and Rust
 

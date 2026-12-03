@@ -2,6 +2,11 @@
 
 All notable changes will be documented here.
 
+## v0.1.1
+
+- Run spam listeners before the responder inside database transactions, using Laravel's native `AtDispatch` event contract.
+- Add a transaction regression test and document listener timing.
+
 ## v0.1.0
 
 - Initial Laravel Go port of Spatie's Honeypot package.

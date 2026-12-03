@@ -37,7 +37,7 @@ The [original PHP tutorial](https://vimeo.com/381197983) explains the honeypot t
 Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`.
 
 ```sh
-go get github.com/spatie/laravel-honeypot-go@v0.1.0
+go get github.com/spatie/laravel-honeypot-go@v0.1.1
 ```
 
 Install the package explicitly in `bootstrap/app.go`:
@@ -97,7 +97,7 @@ Override `resources/views/vendor/honeypot/honeypotFormFields.html`, or pass `Fie
 
 ### Events fired
 
-Whenever middleware detects spam, it dispatches `honeypot.SpamDetectedEvent` through Laravel's native event system before calling the responder. The event has `Request` and `Reason` fields. Direct `Check` calls do not dispatch it. Do not retain or serialize the live request.
+Whenever middleware detects spam, it dispatches `honeypot.SpamDetectedEvent` through Laravel's native event system before calling the responder, including inside database transactions. Listeners run immediately rather than waiting for commit. The event has `Request` and `Reason` fields. Direct `Check` calls do not dispatch it. Do not retain or serialize the live request.
 
 ### Disabling in testing
 

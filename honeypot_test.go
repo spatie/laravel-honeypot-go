@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -18,6 +19,8 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/crypt"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
 	"go.laravel.com/eventtest"
 	"go.laravel.com/inertia"
 	"go.laravel.com/laraveltest"
@@ -183,6 +186,39 @@ func TestCustomCheckerResponderAndEvents(t *testing.T) {
 		o.Listeners = []laravel.Listener{laravel.Listen(func(context.Context, honeypot.SpamDetectedEvent) error { return errors.New("listener failed") })}
 	}))
 	brokenListener.Post("/submit", nil).AssertStatus(500)
+}
+
+func TestSpamListenerRunsBeforeResponderInsideTransaction(t *testing.T) {
+	detected := false
+	client := app(t, honeypot.New(func(c *honeypot.Config) {
+		c.FieldsRequired = true
+		c.Responder = func(r *web.Request, next web.Next) *web.Response {
+			if !detected {
+				t.Error("spam listener did not run before responder")
+			}
+			return web.Text("rejected")
+		}
+	}), laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite://" + filepath.ToSlash(filepath.Join(t.TempDir(), "test.sqlite"))}),
+		laraveltest.OptionFunc(func(t testing.TB, o *laravel.Options) {
+			o.Drivers = []db.Driver{sqlite.Driver}
+			o.Listeners = []laravel.Listener{laravel.Listen(func(context.Context, honeypot.SpamDetectedEvent) error {
+				detected = true
+				return nil
+			})}
+			o.Middleware = func(m *laravel.Middleware, _ *config.Config) {
+				m.Global.Append(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+					var response *web.Response
+					if err := db.Transaction(r, func(ctx context.Context) error {
+						response = next(r.WithContext(ctx))
+						return nil
+					}); err != nil {
+						return web.Fail(err)
+					}
+					return response
+				}))
+			}
+		}))
+	client.Post("/submit", nil).AssertOK().AssertSee("rejected")
 }
 
 func TestMultipartAndBodyFailures(t *testing.T) {

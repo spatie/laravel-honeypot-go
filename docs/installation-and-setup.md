@@ -6,7 +6,7 @@ weight: 2
 You can install the package with Go modules:
 
 ```sh
-go get github.com/spatie/laravel-honeypot-go@v0.1.0
+go get github.com/spatie/laravel-honeypot-go@v0.1.1
 ```
 
 Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.1.0`. Add the package to `bootstrap/app.go`. Installing the module alone does not activate it.
