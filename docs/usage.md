@@ -23,9 +23,9 @@ route.Post("/contact", func(r *web.Request) *web.Response {
 }).Middleware(honeypot.ProtectAgainstSpam{})
 ```
 
-The middleware discards requests with a nonempty honeypot value or a form submitted before the encrypted timestamp. Only POST requests are checked. The minimum age boundary is inclusive and uses Go's time precision rather than rounding to seconds. Keep server clocks synchronized.
+The middleware discards requests with a nonempty honeypot value or a form submitted before the encrypted timestamp. Only POST requests are checked.
 
-The default permits a form with neither field, matching PHP. Set `cfg.FieldsRequired = true` on login, registration and other sensitive routes. If either protection field is present, the complete pair must be valid. With timing disabled, only the empty trap is checked.
+By default, forms with neither field are allowed through. Set `cfg.FieldsRequired = true` when every submission must carry honeypot fields, such as on login and registration routes. If either field is present, the complete pair must be valid.
 
 To cover a route group, use `route.Middleware(honeypot.ProtectAgainstSpam{})`. To cover every web route, append it to the web stack:
 
@@ -68,21 +68,9 @@ const form = useForm({
 
 The backend accepts JSON, URL-encoded forms and multipart forms. The blank default response may not give an Inertia client useful feedback. Configure a responder returning a status or redirect appropriate to your frontend.
 
-### Usage with Jetstream
-
-Jetstream is a PHP application starter and is not part of Laravel Go. For a Go Inertia login or registration form, pass `Fields` as above and attach the middleware to its POST route. Set `FieldsRequired = true` and retain authentication, CSRF and rate limiting.
-
-## Usage in Livewire
-
-Livewire's PHP traits and Blade components do not run in Go. Use the template function in server-rendered Go forms, or pass `Fields` to your frontend. For a stateful component handler, submit the field pair and call `honeypot.From(r).Check(r, input)` with the complete input map. Handle `errors.Is(err, honeypot.ErrSpam)` explicitly. A direct check does not dispatch middleware events or invoke the responder.
-
 ### Usage with a Content Security Policy
 
-The default fields are hidden with the HTML `hidden` attribute instead of an inline style. No nonce or `HONEYPOT_WITH_CSP` option is needed, and no CSP package is required. Do not override `[hidden]` to make these fields visible in your stylesheets.
-
-### Usage in Volt functional syntax
-
-Volt is a PHP Livewire integration and has no Go equivalent. Use the direct `Check` API for component-style handlers as described above. There is no field-property guessing in Go.
+The fields are hidden with the HTML `hidden` attribute rather than an inline style. You don't need a nonce or CSP package. Keep your stylesheets from overriding `[hidden]`.
 
 ## Disabling in testing
 
@@ -108,11 +96,11 @@ honeypot.New(func(cfg *honeypot.Config) {
 })
 ```
 
-A responder may inspect the request to determine the source of spam. Do not log raw form values or encrypted tokens. If the package wrongly determined that the request is spammy, call `next(r)` to generate the regular response, like you would in middleware.
+A responder may inspect the request to determine the source of spam. If the package wrongly determined that the request is spammy, call `next(r)` to generate the regular response, like you would in middleware.
 
 ## Customizing the spam protection
 
-The PHP `spam_protection` class is replaced with a Go `Checker` interface:
+To replace the protection rules, implement the `Checker` interface:
 
 ```go
 type Checker interface {
@@ -120,9 +108,7 @@ type Checker interface {
 }
 ```
 
-Set `cfg.Checker` to an application-owned implementation. It replaces the complete checking policy. Return nil to accept, or return or wrap `honeypot.ErrSpam` to reject. Other errors become application failures and do not trigger the spam responder. Implementations must be safe for concurrent requests and must not change the input map. The `Enabled` switch still disables checking.
-
-Do not register a second service of the same type to override the checker. Laravel Go v0.1.0 returns the first matching service. Use the explicit configuration field so the replacement is used by both middleware and direct checks.
+Set `cfg.Checker` to your implementation. Return nil to accept, or return or wrap `honeypot.ErrSpam` to reject. Other errors become application failures and do not trigger the spam responder.
 
 ## Customizing the generated honeypot fields
 
@@ -156,14 +142,4 @@ Listeners: []laravel.Listener{
 },
 ```
 
-The event opts into Laravel's `AtDispatch` behavior, so listeners run before the responder even inside a database transaction. They do not wait for commit and are not discarded on rollback. Listener errors propagate as application errors. The request is valid only during its HTTP lifecycle. Do not retain it, serialize it into a job or expose it in JSON.
-
-## Request handling and differences from PHP and Rust
-
-- Only nil and exactly empty strings pass the trap. Whitespace, `"0"`, numbers, booleans, objects, lists and uploaded files do not.
-- URL-encoded and JSON checking uses the raw body after Laravel validates its size and field limits. Query parameters cannot supply missing body fields. URL-encoded duplicate trap or token names fail checking. Duplicate JSON members fail with 400 through the framework's strict decoder. JSON must be an object.
-- Multipart input uses Laravel's native parser and binder, preserving uploaded files for downstream handlers. It sees the framework's normalized values and cannot recover duplicate scalars already discarded by the parser or whitespace trimmed to null. Configure normalization for multipart forms when those distinctions matter.
-- Malformed bodies return 400, oversized bodies return 413 and unsupported body content types return 415. These are request errors, not spam events. A rejected spam submission returns an empty 200 unless you configure a responder.
-- Field matching accepts the base name and underscore-prefixed randomized names, not every string sharing the PHP field prefix. Multiple trap candidates and bracketed protection fields fail. Field names are validated at startup. Generated names and tokens are bound together, so a token from one randomized form cannot be used with another name.
-- Tokens authenticate a package purpose and configurable scope. They are not wire-compatible with PHP or Rust tokens. Like PHP, there is no maximum age. Unlike the Rust port, required fields are off by default and there is no validation-rule adapter. Use middleware or `Check`.
-- There are no models or queued jobs in the PHP package to replace. Checker, responder and view replacements cover its extension points. Blade directives, Livewire traits, Volt and Jetstream remain PHP-specific.
+Listeners run before the responder. Do not retain the live request after it finishes. Direct `Check` calls do not dispatch the event.

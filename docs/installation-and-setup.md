@@ -32,7 +32,7 @@ Keep `APP_KEY` stable across all application servers. Laravel's native encryptio
 
 ## Configuration
 
-Unlike PHP, you do not publish a config file. The package reads Laravel's application environment, then applies the callbacks passed to `New`. A malformed typed environment value stops startup. Callbacks override valid environment defaults.
+Configure the package in the callbacks passed to `New`. These run after the environment settings:
 
 | Config field | Environment variable | Default |
 | --- | --- | --- |
@@ -47,10 +47,8 @@ Unlike PHP, you do not publish a config file. The package reads Laravel's applic
 | `Checker` | Code only | Built-in checker |
 | `Responder` | Code only | Empty 200 response |
 
-`MinimumAge` is a nonnegative `time.Duration`. The environment value is a number of seconds, including fractional seconds. Field names must start with an ASCII letter, contain only letters, digits and underscores, and have at most 64 bytes. Neither name may start with the other. Scope must contain 1 to 128 bytes.
+`MinimumAge` is a `time.Duration`. The environment value is a number of seconds. Use distinct field names that don't collide with fields your form actually uses.
 
-Set `FieldsRequired = true` when every submission to the protected route must carry honeypot fields. The PHP-compatible default is `false`, which lets requests through when both fields are absent. This default is convenient for global middleware but can be bypassed by omitting both fields. Do not use it on sensitive forms.
+Set `FieldsRequired = true` when every submission to the protected route must carry honeypot fields. The default is `false`, which allows forms with neither field. When using global middleware with required fields, be sure to add honeypot fields to each form.
 
-Use a different scope for independently purposed forms sharing the application key. Tokens authenticate the scope and exact field names as well as their earliest acceptance time. Do not use shared response caches for pages containing generated tokens. Tokens do not expire and can be replayed after the minimum age, matching PHP's absence of an expiration limit. Use CSRF and throttling separately.
-
-There are no prerequisite Spatie Go ports or external binaries. The package uses the framework's registrar, encryption, clock, views and events. It does not depend on package-tools or CSP.
+Use a different `Scope` for forms that should not accept each other's tokens. Do not use a shared response cache for pages containing generated fields. Honeypot protection does not replace CSRF protection or rate limiting.

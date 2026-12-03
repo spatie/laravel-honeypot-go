@@ -8,7 +8,7 @@ When adding a form to a public site, there's a risk that spam bots will try to s
 
 When a submission comes in with a filled honeypot field, this package will discard that request. On top of that this package also checks how long it took to submit the form. This is done using an encrypted timestamp in another invisible field. If the form was submitted in a ridiculously short time, the anti spam will also be triggered.
 
-This is the Go port of [spatie/laravel-honeypot](https://github.com/spatie/laravel-honeypot), built for Laravel Go. Add `{{honeypot}}` to your form and attach `honeypot.ProtectAgainstSpam{}` to its POST route.
+To use this package, add `{{honeypot}}` to your form and attach `honeypot.ProtectAgainstSpam{}` to its POST route.
 
 ```html
 <form method="POST" action="/contact">
@@ -71,9 +71,9 @@ route.Post("/contact", func(r *web.Request) *web.Response {
 }).Middleware(honeypot.ProtectAgainstSpam{})
 ```
 
-The helper adds an empty `my_name_<random>` field and an encrypted `valid_from` field. Both names and all PHP protection switches are configurable. The middleware only checks POST requests and returns an empty 200 response for spam by default.
+The helper adds an empty `my_name_<random>` field and an encrypted `valid_from` field. Both names are configurable. The middleware only checks POST requests and returns an empty 200 response for spam by default.
 
-Like PHP, the default permits forms with neither protection field. Set `FieldsRequired = true` for registration, login and other sensitive forms. A partially supplied pair fails. Keep CSRF and rate limiting enabled separately.
+By default, forms with neither protection field are allowed. Set `FieldsRequired = true` to require the fields. Keep CSRF and rate limiting enabled separately.
 
 ### Usage in Inertia
 
@@ -97,13 +97,13 @@ Override `resources/views/vendor/honeypot/honeypotFormFields.html`, or pass `Fie
 
 ### Events fired
 
-Whenever middleware detects spam, it dispatches `honeypot.SpamDetectedEvent` through Laravel's native event system before calling the responder, including inside database transactions. Listeners run immediately rather than waiting for commit. The event has `Request` and `Reason` fields. Direct `Check` calls do not dispatch it. Do not retain or serialize the live request.
+Whenever middleware detects spam, it dispatches `honeypot.SpamDetectedEvent` through Laravel's native event system. The event has `Request` and `Reason` fields.
 
 ### Disabling in testing
 
 Set `HONEYPOT_ENABLED=false` or `cfg.Enabled = false` to disable generation and checking. You can also disable only timing with `cfg.ValidFromTimestamp = false`.
 
-See the [documentation](https://spatie.be/docs/laravel-honeypot-go/v1/introduction) for all configuration options, customization examples, request parsing limits and differences from PHP and Rust.
+See the [documentation](https://spatie.be/docs/laravel-honeypot-go/v1/introduction) for configuration and customization examples.
 
 ## Testing
 
