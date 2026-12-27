@@ -34,10 +34,10 @@ The [original PHP tutorial](https://vimeo.com/381197983) explains the honeypot t
 
 ## Installation
 
-Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.5.0`.
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.7.0`.
 
 ```sh
-go get github.com/spatie/laravel-honeypot-go@v0.1.3
+go get github.com/spatie/laravel-honeypot-go@v0.1.4
 ```
 
 Install the package explicitly in `bootstrap/app.go`:

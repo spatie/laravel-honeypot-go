@@ -3,13 +3,17 @@ title: Installation and setup
 weight: 2
 ---
 
+## Upgrading to v0.1.4
+
+Upgrade Laravel Go to v0.7.0 with this package. Apply the [v0.6 and v0.7 migration steps](https://github.com/laravel/go-framework/blob/v0.7.0/docs/upgrade.md) in order. Check inferred table and resource parameter names, custom commands and jobs, and decimal comparisons before deploying.
+
 You can install the package with Go modules:
 
 ```sh
-go get github.com/spatie/laravel-honeypot-go@v0.1.3
+go get github.com/spatie/laravel-honeypot-go@v0.1.4
 ```
 
-Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.5.0`. Add the package to `bootstrap/app.go`. Installing the module alone does not activate it.
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.7.0`. Add the package to `bootstrap/app.go`. Installing the module alone does not activate it.
 
 ```go
 import (
